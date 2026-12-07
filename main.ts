@@ -13,8 +13,19 @@ import { join } from "node:path";
 // The entry itself: one line of Python, written by hand for this bounty.
 // A star lands where the bitwise AND of the coordinates is zero — the
 // Sierpinski triangle hides inside plain integer arithmetic.
-const PYTHON_ONE_LINER: string =
-  "print('\\n'.join(''.join('*' if (x&y)==0 else ' ' for x in range(32)) for y in range(32)))";
+const GRID_SIZE = 32;
+
+// Build the line from its named parts so each piece is visible: the
+// print wrapper, the row join and the cell rule. The assembled line is
+// exactly the entry — no part is added or dropped by the builder.
+function buildPythonLine(): string {
+  const cellRule = "'*' if (x&y)==0 else ' '";
+  const row = `''.join(${cellRule} for x in range(${GRID_SIZE}))`;
+  const grid = `'\\n'.join(${row} for y in range(${GRID_SIZE}))`;
+  return `print(${grid})`;
+}
+
+const PYTHON_ONE_LINER: string = buildPythonLine();
 
 // Bounty gate limits from the kit's RULES.txt (gate: 1-500 chars, UTF-8,
 // not only whitespace) — this build also keeps the line under 280 chars,
@@ -42,6 +53,11 @@ function validateLine(line: string): void {
   }
   if (line.trim().length === 0) {
     throw new Error("entry must not be only whitespace");
+  }
+  if (line !== line.trim()) {
+    // The scorer counts every character, so stray edge whitespace
+    // would ship as part of the entry; reject it here instead.
+    throw new Error("entry must not have leading or trailing whitespace");
   }
   if (line.includes("\n") || line.includes("\r")) {
     throw new Error("entry must be a single line");
